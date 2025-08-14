@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interactive Quiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+    :root {
+        --accent: #3498db;
+        --accent-dark: #2980b9;
+        --ok: #27ae60;
+        --bg: #f4f4f9;
+        --card: #ffffff;
+        --shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: var(--bg); color: #333; margin: 0; }
+    .container { max-width: 820px; margin: auto; padding: 24px; }
+    .card { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 24px; }
+    h1 { text-align: center; color: #2c3e50; margin-top: 0; }
+    .question { font-size: 18px; margin-bottom: 12px; line-height: 1.4; }
+    .options { list-style: none; padding: 0; margin: 0 0 8px; }
+    .options li { margin: 8px 0; display: flex; align-items: center; gap: 8px; }
+    .options input[type="radio"] { transform: scale(1.15); }
+    input[type=text] { padding: 8px 10px; width: 60%; border: 1px solid #ddd; border-radius: 8px; }
+    .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; }
+    button { background: var(--accent); color: white; padding: 10px 18px; border: none; border-radius: 10px; cursor: pointer; }
+    button:hover { background: var(--accent-dark); }
+    .reaction { display: none; font-size: 20px; font-weight: bold; color: var(--ok); text-align: center; margin: 16px 0; }
+    .footer { margin-top: 12px; text-align: center; color: #666; font-size: 14px; }
+    .progress { margin-bottom: 8px; color: #666; font-size: 14px; text-align: right; }
+    .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>Interactive Quiz</h1>
+    <div class="progress" id="progress"></div>
+    <div id="quiz"></div>
+    <div class="reaction" id="reaction"></div>
+    <div class="result hidden" id="result"></div>
+    <div class="footer">Select one option and press Next</div>
+  </div>
+</div>
+
+<script>
+const questions = [["What hobbies do you have?", ["Painting", "Playing a musical instrument", "Cooking", "Gardening", "Playing sports", "Other"]], ["What is your favourite season and why?", ["Summer, because I like the beach", "Winter, because I enjoy snow", "Spring, because of flowers", "Autumn, because it’s calm", "Summer, because I can travel", "Other"]], ["How do you usually celebrate your birthday?", ["With my family", "With friends at home", "In a restaurant", "On a trip", "Quietly, at home", "Other"]], ["What kind of books or films do you like?", ["Action", "Comedy", "Romance", "Documentary", "Science fiction", "Other"]], ["What’s your favourite food?", ["Pasta", "Pizza", "Sushi", "Salad", "Steak", "Other"]], ["How do you usually manage your time between work and personal life?", ["I make a weekly schedule", "I set priorities", "I avoid working late", "I spend evenings with my family", "I take short breaks during the day", "Other"]], ["What do you do to relax after a busy workday?", ["I watch TV", "I read a book", "I take a walk", "I listen to music", "I play sports", "Other"]], ["How often do you work on weekends?", ["Rarely", "Only when necessary", "About once a month", "A few times a year", "Never", "Other"]], ["Do you check work emails after working hours?", ["Yes, every day", "Sometimes", "Only if it’s urgent", "Rarely", "Never", "Other"]], ["How do you spend public holidays?", ["I travel", "I visit my family", "I stay at home", "I go to nature", "I meet friends", "Other"]], ["What do you usually do at work every day?", ["I attend meetings with clients", "I check the progress on construction sites", "I write and answer emails", "I discuss plans with architects", "I manage a team of engineers"]], ["What is your favourite part of your job?", ["Working with a creative team", "Seeing a building completed", "Negotiating with partners", "Solving problems on projects", "Learning new construction technologies"]], ["How do you usually communicate with your team?", ["By email", "Through messaging apps", "In person at the office", "On video calls", "At regular team meetings"]], ["What kind of projects do you work on?", ["Residential buildings", "Shopping centres", "Office towers", "Hotels and resorts", "Infrastructure projects"]], ["What is the most challenging part of your work?", ["Meeting deadlines", "Staying on budget", "Communicating with clients", "Coordinating different teams", "Handling unexpected problems"]], ["How do you usually start your working day?", ["I check my emails", "I review my to-do list", "I attend a morning meeting", "I visit the construction site", "I call my colleagues"]], ["What skills are important for a developer in construction?", ["Communication skills", "Planning and organisation", "Problem-solving", "Technical knowledge", "Negotiation skills"]], ["How do you usually spend your weekends?", ["With my family", "Travelling", "Doing sports", "Reading books", "Watching movies"]], ["What do you usually do when you have a problem at work?", ["I talk to my manager", "I discuss it with my team", "I look for more information", "I think of possible solutions", "I ask an expert for help"]], ["Why is English important in your profession?", ["To speak with foreign clients", "To understand technical documents", "To attend international meetings", "To read contracts in English", "To communicate with foreign contractors"]]];
+const reactions = ["That was interesting!", "Wow!", "Fantastic!", "Nice choice!", "Good to know!"];
+
+let currentQuestion = 0;
+let answers = [];
+
+function byId(id) { return document.getElementById(id); }
+
+function renderOptions(options) {
+    return options.map(opt => {
+        if (opt === "Other") {
+            return `<li><label><input type="radio" name="option" value="Other"> Other:</label> <input type="text" id="otherText" placeholder="Type your answer" /></li>`;
+        } else {
+            return `<li><label><input type="radio" name="option" value="${opt}"> ${opt}</label></li>`;
+        }
+    }).join("");
+}
+
+function updateProgress() {
+    byId('progress').textContent = `Question ${currentQuestion + 1} / ${questions.length}`;
+}
+
+function showQuestion() {
+    const quizDiv = byId('quiz');
+    const resultDiv = byId('result');
+    resultDiv.classList.add('hidden');
+    quizDiv.classList.remove('hidden');
+
+    if (currentQuestion < questions.length) {
+        const qText = questions[currentQuestion][0];
+        const options = questions[currentQuestion][1];
+        quizDiv.innerHTML = `
+            <div class="question">${currentQuestion + 1}. ${qText}</div>
+            <ul class="options">
+                ${renderOptions(options)}
+            </ul>
+            <div class="actions">
+              <button id="nextBtn">Next</button>
+            </div>
+        `;
+        byId('nextBtn').onclick = nextQuestion;
+        updateProgress();
+    } else {
+        showResult();
+    }
+}
+
+function nextQuestion() {
+    const selected = document.querySelector('input[name="option"]:checked');
+    if (!selected) {
+        alert('Please select an option');
+        return;
+    }
+    let answer = selected.value;
+    if (answer === "Other") {
+        const otherInput = (byId('otherText')?.value || "").trim();
+        answer = otherInput || "Other (no answer provided)";
+    }
+    answers.push({question: questions[currentQuestion][0], answer});
+
+    // Реакция
+    const reactionDiv = byId('reaction');
+    const randomReaction = reactions[Math.floor(Math.random() * reactions.length)];
+    reactionDiv.textContent = randomReaction;
+    reactionDiv.style.display = 'block';
+
+    setTimeout(() => {
+        reactionDiv.style.display = 'none';
+        currentQuestion++;
+        showQuestion();
+    }, 1200);
+}
+
+function showResult() {
+    const resultDiv = byId('result');
+    const quizDiv = byId('quiz');
+    quizDiv.classList.add('hidden');
+
+    const items = answers.map(a => `<li><strong>${a.question}</strong><br>${a.answer}</li>`).join("");
+    resultDiv.innerHTML = `<h2>Your Answers</h2><ul>${items}</ul>`;
+    resultDiv.classList.remove('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', showQuestion);
+</script>
+</body>
+</html>
